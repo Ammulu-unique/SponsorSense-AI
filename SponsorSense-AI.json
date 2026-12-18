@@ -1,0 +1,283 @@
+{
+  "name": "reply-agent",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        96
+      ],
+      "id": "aa3be3ab-eb0d-48da-8388-a1f37bb1f0a1",
+      "name": "Gmail Trigger"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3d645467-86e2-4c15-9c1a-fcc41430624a",
+              "name": "Email context",
+              "value": "=Email:{{ $json.From }}\nsubject:{{ $json.Subject }}\nbody:{{ $json.snippet }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        96
+      ],
+      "id": "bbfb22cf-722c-4a79-99b8-fe36dd4c554f",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=**Role:**\n\nYour task is to determine whether an email is related to a sponsorship deal or not.\n\nRespond with a JSON object containing the following fields:\n\n- **isSponsorship:** Can be either `\"true\"` or `\"false\"`.\n- **reasoning:** Explain your answer.\n\nThink step by step about your response.\n\n{{ $json['Email context'] }}",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        448,
+        96
+      ],
+      "id": "6725b36d-29a5-4862-b25b-2d96eace72ef",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o",
+          "mode": "list",
+          "cachedResultName": "gpt-4o"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        456,
+        328
+      ],
+      "id": "d707f812-4e13-4b02-ba5d-da42906195af",
+      "name": "OpenAI Chat Model"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n\t\"type\": \"object\",\n\t\"properties\": {\n\t\t\"isSponsorship\": {\n\t\t\t\"type\": \"boolean\"\n\t\t},\n\t\t\"reasoning\": {\n\t\t\t\"type\": \"string\"\n\t\t}\n\t}\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        584,
+        328
+      ],
+      "id": "6b255144-6264-40e8-8d1f-40fe4becb542",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "b9a36709-fd39-4216-954e-04c0212de51e",
+              "leftValue": "={{ $json.output.isSponsorship }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        800,
+        96
+      ],
+      "id": "24f72a8d-6fba-4932-9515-d6f904a4d51c",
+      "name": "If"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1088,
+        192
+      ],
+      "id": "39375548-153c-4ee7-b426-5073bb51b263",
+      "name": "No Operation, do nothing"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "=**Role:**\n\nYou work for a YouTube channel called **AI ML Ammu**.\n\nYour task is to respond to sponsorship inquiries by drafting a reply email.\n\n**Task:**\n\nCarefully review the email context below and write a friendly and professional email.\n\nReturn only the email body in HTML format. Do not include a header, only the body!\n\nThe email should include details about sponsorship costs and conditions.\n\n**Conditions:**\n\n### Sponsorship Terms for the YouTube Channel AI ML Ammu\n\n#### Channel Overview\n- **Channel Name:** AI ML Ammu\n- **Subscribers:** 13,000+\n- **Average Views per Video:** 2,000–10,000\n- **Content Focus:** Artificial Intelligence\n\n#### Sponsorship Pricing\n- **Standalone Video:** €800 – €1,300\n- **Integrated Sponsorship Mention (60 seconds):** €600\n\n#### Additional Information\nAI ML Ammu only accepts sponsors that make sense for its target audience. In general, the channel rejects anything that does not provide real value to viewers and does not promote products that the creator does not personally use.\n**Output Rules:**\n- Return only raw HTML.\n- Do not use Markdown formatting.\n- Do not wrap the response in ```html or any other code blocks.\n- Do not include explanations before or after the email.\n- Use appropriate HTML tags such as `<p>`, `<ul>`, `<li>`, and `<strong>`.\n- Ensure the output can be directly used as an HTML email body.\n"
+            },
+            {
+              "content": "=Email context: {{ $('Edit Fields').item.json['Email context'] }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        1024,
+        0
+      ],
+      "id": "16e6f995-1fef-49d6-b2c0-e4bf7f2ab754",
+      "name": "Message a model"
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $('Gmail Trigger').item.json.id }}",
+        "message": "={{ $json.output[0].content[0].text }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1376,
+        0
+      ],
+      "id": "1cc179fa-155b-465d-8a26-74f697cc3e25",
+      "name": "Reply to a message"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Reply to a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "tags": []
+}
